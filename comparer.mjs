@@ -1,0 +1,32 @@
+
+import { chromium } from 'playwright';
+const nav = await chromium.launch();
+const ctx = await nav.newContext({ viewport: { width: 1440, height: 1000 } });
+const page = await ctx.newPage();
+const erreurs = [];
+page.on('pageerror', e => erreurs.push(String(e)));
+await page.goto('http://localhost:8000/openwebui/login', { waitUntil: 'domcontentloaded' });
+await page.fill('input[name="email"]', 'root@gmail.com');
+await page.fill('input[name="password"]', 'Dev-2026!');
+await page.press('input[name="password"]', 'Enter');
+await page.waitForTimeout(3500);
+await page.goto('http://localhost:8000/conversation/knowledge', { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(1200);
+const base = await page.evaluate(() => document.querySelector('a[href*="/conversation/knowledge/"]')?.getAttribute('href'));
+await page.goto(base + '/atelier', { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(900);
+await page.fill('#atelier-recherche', 'remboursement des frais de repas');
+await page.click('#atelier-chercher');
+await page.waitForTimeout(3500);
+console.log('bouton comparer present :', await page.locator('button:has-text("Comparer ces passages")').count());
+const t0 = Date.now();
+await page.click('button:has-text("Comparer ces passages")');
+await page.waitForTimeout(25000);
+console.log('duree comparaison :', Date.now() - t0, 'ms');
+const constat = await page.locator('#atelier-constat').innerText();
+console.log('--- constat ---');
+console.log(constat.slice(0, 900));
+console.log('erreurs JS :', erreurs.length, erreurs.slice(0,2));
+await page.screenshot({ path: '/tmp/comparaison.png' });
+await nav.close();
+

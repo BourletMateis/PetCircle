@@ -1,0 +1,32 @@
+
+import { chromium } from 'playwright';
+import fs from 'fs';
+const nav = await chromium.launch();
+const ctx = await nav.newContext({ viewport: { width: 1440, height: 900 } });
+const page = await ctx.newPage();
+const erreurs = [];
+page.on('pageerror', (e) => erreurs.push(String(e)));
+await page.goto('http://localhost:8000/openwebui/login', { waitUntil: 'domcontentloaded' });
+await page.fill('input[name="email"]', 'root@gmail.com');
+await page.fill('input[name="password"]', 'Dev-2026!');
+await page.press('input[name="password"]', 'Enter');
+await page.waitForTimeout(3500);
+const base = fs.readFileSync('/tmp/base-url.txt', 'utf8');
+await page.goto(base, { waitUntil: 'domcontentloaded' });
+await page.waitForTimeout(1500);
+const dossier = '/tmp/audit-corpus';
+const fichiers = fs.readdirSync(dossier).map(f => dossier + '/' + f);
+await page.click('a:has-text("Ajouter un document")');
+await page.waitForTimeout(1000);
+await page.setInputFiles('input[type=file]', fichiers);
+await page.waitForTimeout(1200);
+console.log('fichiers listés dans le formulaire :', await page.evaluate(() => document.querySelector('input[type=file]')?.files?.length));
+await page.screenshot({ path: '/tmp/audit-avant-depot.png' });
+await page.click('#depot-envoyer');
+await page.waitForTimeout(8000);
+await page.screenshot({ path: '/tmp/audit-apres-depot.png' });
+console.log('alertes :', (await page.locator('.fr-alert,[role=alert],.notification').allTextContents()).join(' | ').slice(0, 500));
+console.log('url :', page.url().slice(0, 80));
+console.log('erreurs :', erreurs.length ? erreurs : 'aucune');
+await nav.close();
+
